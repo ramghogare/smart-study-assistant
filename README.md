@@ -22,3 +22,5 @@ An interactive AI study platform that transforms educational documents and notes
 python -m uvicorn main:app --reload --port 8000
 ```
 Then open `http://127.0.0.1:8000` in your browser.
+
+<img width="2104" height="345" alt="image" src="https://github.com/user-attachments/assets/1bac602d-9340-4072-bdb8-f3813dc1dcd5" />
