@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SmartStudy AI — Intelligent Study Workspace</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      background-image:
+        radial-gradient(circle at 12% 18%, rgba(99, 102, 241, 0.08), transparent 36%),
+        radial-gradient(circle at 88% 12%, rgba(16, 185, 129, 0.07), transparent 34%),
+        radial-gradient(circle at 75% 85%, rgba(168, 85, 247, 0.07), transparent 38%);
+    }
+    .glass {
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      box-shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.08);
+    }
+    .glass-card {
+      background: #ffffff;
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      box-shadow: 0 2px 10px -2px rgba(15, 23, 42, 0.04);
+    }
+    /* Light theme readability overrides */
+    .text-white { color: #0f172a !important; }
+    .text-slate-100, .text-slate-200 { color: #1e293b !important; }
+    .text-slate-300 { color: #334155 !important; }
+    .text-slate-400 { color: #64748b !important; }
+    .bg-slate-950\/80, .bg-slate-950\/50, .bg-slate-950\/40, .bg-slate-950\/30, .bg-slate-900\/90, .bg-slate-900\/70 {
+      background-color: #f1f5f9 !important;
+    }
+    .bg-white\/10, .bg-white\/5 {
+      background-color: rgba(15, 23, 42, 0.05) !important;
+    }
+    .border-white\/10, .border-white\/15, .border-white\/5 {
+      border-color: rgba(15, 23, 42, 0.1) !important;
+    }
+    .bg-indigo-600, .from-indigo-600 { color: #ffffff !important; }
+    .bg-indigo-600 *, .from-indigo-600 * { color: #ffffff !important; }
+    .perspective { perspective: 1200px; }
+    .preserve-3d { transform-style: preserve-3d; transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
+    .backface-hidden { backface-visibility: hidden; }
+    .rotate-y-180 { transform: rotateY(180deg); }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 9999px; }
+  </style>
+</head>
+<body class="text-slate-100 min-h-screen flex flex-col selection:bg-indigo-500/30">
+  <!-- Top Navigation -->
+  <header class="glass sticky top-0 z-30 border-b border-white/10">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-indigo-500 via-violet-500 to-cyan-400 flex items-center justify-center font-extrabold text-lg text-white shadow-lg shadow-indigo-500/30">
+          S
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-extrabold text-lg tracking-tight bg-gradient-to-r from-white via-indigo-200 to-cyan-200 bg-clip-text text-transparent">
+              SmartStudy AI
+            </h1>
+            <span id="modeBadge" class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-white/10 text-slate-300 border border-white/10">Ready</span>
+          </div>
+          <p class="text-xs text-slate-400">Transform lectures, docs &amp; videos into an interactive study kit</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5">
+        <!-- Pomodoro Focus Timer -->
+        <div class="glass-card rounded-xl px-3 py-1.5 flex items-center gap-2 text-xs">
+          <span class="text-indigo-300 font-semibold">Focus</span>
+          <span id="timerDisplay" class="font-mono font-bold text-slate-100">25:00</span>
+          <button id="timerToggleBtn" class="px-2 py-0.5 rounded-md bg-indigo-500/20 hover:bg-indigo-500/40 text-indigo-200 transition">Start</button>
+          <button id="timerResetBtn" class="px-1.5 py-0.5 rounded-md hover:bg-white/10 text-slate-400 transition" title="Reset">↻</button>
+        </div>
+
+        <button id="sampleBtn" class="px-3 py-1.5 text-xs font-semibold rounded-xl bg-white/10 hover:bg-white/15 text-slate-100 border border-white/10 transition">
+          ✨ Load Sample
+        </button>
+
+        <input id="apiKeyInput" type="password" placeholder="Gemini API Key (Optional)"
+          class="px-3 py-1.5 text-xs rounded-xl bg-slate-950/80 border border-white/10 text-slate-200 placeholder-slate-500 focus:outline-none focus:border-indigo-400 w-44 transition" />
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="max-w-7xl w-full mx-auto px-4 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 flex-1">
+    <!-- Left Sidebar: Source Input -->
+    <section class="lg:col-span-4 flex flex-col gap-4">
+      <div class="glass rounded-3xl p-5 shadow-2xl">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-xs font-bold uppercase tracking-widest text-indigo-300">1. Study Source</h2>
+          <span class="text-[11px] text-slate-400">PDF · PPTX · DOCX · TXT</span>
+        </div>
+
+        <!-- Source Selector -->
+        <div class="grid grid-cols-2 gap-1.5 bg-slate-950/80 p-1.5 rounded-2xl mb-4 border border-white/5">
+          <button data-source="file" class="source-tab py-2 text-xs font-semibold rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-md transition">Document</button>
+          <button data-source="text" class="source-tab py-2 text-xs font-semibold rounded-xl text-slate-400 hover:text-white transition">Paste Text</button>
+        </div>
+
+        <!-- File Panel -->
+        <div id="panel-file" class="source-panel space-y-2.5">
+          <label class="block text-xs text-slate-400">Upload PDF, DOCX, PPTX, or TXT</label>
+          <label class="flex flex-col items-center justify-center border-2 border-dashed border-white/15 hover:border-indigo-400 rounded-2xl p-6 cursor-pointer bg-slate-950/50 transition group">
+            <div class="w-10 h-10 rounded-xl bg-indigo-500/15 text-indigo-300 flex items-center justify-center mb-2 group-hover:scale-110 transition">📄</div>
+            <span class="text-sm font-semibold text-slate-200 text-center" id="fileLabel">Drop or click to choose a file</span>
+            <span class="text-xs text-slate-500 mt-1">PDF, PPTX, DOCX, TXT</span>
+            <input id="fileInput" type="file" accept=".pdf,.docx,.doc,.pptx,.ppt,.txt,.md" class="hidden" />
+          </label>
+        </div>
+
+        <!-- Text Panel -->
+        <div id="panel-text" class="source-panel hidden space-y-2.5">
+          <label class="block text-xs text-slate-400">Paste lecture notes, article, or transcript</label>
+          <textarea id="textInput" rows="7" placeholder="Paste your study material here..."
+            class="w-full px-3.5 py-2.5 text-sm rounded-xl bg-slate-950/80 border border-white/10 focus:outline-none focus:border-indigo-400 resize-y transition"></textarea>
+        </div>
+
+        <button id="generateBtn"
+          class="mt-5 w-full py-3.5 rounded-2xl bg-gradient-to-r from-indigo-600 via-violet-600 to-indigo-600 hover:brightness-110 font-bold text-sm shadow-lg shadow-indigo-600/30 transition flex items-center justify-center gap-2">
+          <span>⚡ Generate Study Kit</span>
+        </button>
+
+        <p id="statusMsg" class="mt-3 text-xs text-slate-400 hidden"></p>
+      </div>
+
+      <!-- Loaded Source Stats -->
+      <div id="sourcePreviewCard" class="hidden glass rounded-3xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-bold uppercase tracking-widest text-slate-400">Active Material</h3>
+          <span id="charCountBadge" class="text-xs font-semibold text-cyan-300"></span>
+        </div>
+        <p id="sourceTitle" class="text-sm font-semibold text-white truncate"></p>
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <div class="glass-card rounded-xl p-2.5">
+            <div class="text-[11px] text-slate-400">Est. Read Time</div>
+            <div id="readTimeStat" class="text-sm font-bold text-indigo-300">1 min</div>
+          </div>
+          <div class="glass-card rounded-xl p-2.5">
+            <div class="text-[11px] text-slate-400">Flashcards</div>
+            <div id="cardCountStat" class="text-sm font-bold text-emerald-300">0 cards</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Workspace -->
+    <section class="lg:col-span-8 flex flex-col glass rounded-3xl shadow-2xl overflow-hidden min-h-[600px]">
+      <!-- Workspace Tabs -->
+      <div class="flex items-center justify-between border-b border-white/10 bg-slate-950/40 px-4 pt-3 gap-2 overflow-x-auto">
+        <div class="flex gap-1">
+          <button data-view="dashboard" class="view-tab px-4 py-2.5 text-sm font-semibold border-b-2 border-indigo-400 text-white transition">📊 Dashboard</button>
+          <button data-view="notes" class="view-tab px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-white transition">📝 Notes</button>
+          <button data-view="flashcards" class="view-tab px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-white transition">🗂️ Flashcards</button>
+          <button data-view="quiz" class="view-tab px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-white transition">🎯 MCQ Quiz</button>
+          <button data-view="chat" class="view-tab px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-white transition">💬 AI Tutor</button>
+          <button data-view="architecture" class="view-tab px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-white transition">📐 Architecture</button>
+        </div>
+        <button id="exportNotesBtn" class="hidden mb-2 px-3 py-1.5 text-xs font-semibold rounded-xl bg-white/10 hover:bg-white/15 text-slate-200 border border-white/10 transition">
+          ⬇ Export Notes
+        </button>
+      </div>
+
+      <!-- Dashboard View -->
+      <div id="view-dashboard" class="view-panel p-6 space-y-6 overflow-y-auto max-h-[74vh]">
+        <div class="rounded-2xl p-5 bg-gradient-to-r from-indigo-950/80 via-violet-950/60 to-slate-900/80 border border-indigo-400/25">
+          <h3 id="welcomeHeading" class="text-lg font-bold text-white">Welcome to SmartStudy AI 👋</h3>
+          <p class="text-xs text-slate-300 mt-1">Track your study progress, recent materials, and jump right back in.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Learning Progress -->
+          <div class="glass-card rounded-2xl p-5 space-y-4">
+            <h4 class="text-xs font-bold uppercase tracking-widest text-indigo-300">Learning Progress</h4>
+            <div class="flex items-center gap-5">
+              <div class="relative w-24 h-24 shrink-0">
+                <svg class="w-24 h-24 -rotate-90" viewBox="0 0 100 100">
+                  <circle cx="50" cy="50" r="42" stroke="rgba(255,255,255,0.08)" stroke-width="10" fill="none" />
+                  <circle id="progressRing" cx="50" cy="50" r="42" stroke="#6366f1" stroke-width="10" fill="none"
+                    stroke-dasharray="264" stroke-dashoffset="264" stroke-linecap="round" class="transition-all duration-500" />
+                </svg>
+                <div id="progressPercent" class="absolute inset-0 flex items-center justify-center text-lg font-extrabold text-white">0%</div>
+              </div>
+              <div class="space-y-1.5 text-xs text-slate-300">
+                <div>Flashcards Mastered: <strong id="dashMastered" class="text-emerald-300">0</strong></div>
+                <div>Quiz Score: <strong id="dashQuiz" class="text-indigo-300">0 / 0</strong></div>
+                <div>Materials Studied: <strong id="dashDocsCount" class="text-cyan-300">0</strong></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Recent Documents -->
+          <div class="glass-card rounded-2xl p-5 space-y-3">
+            <h4 class="text-xs font-bold uppercase tracking-widest text-cyan-300">Recent Materials</h4>
+            <div id="recentDocsList" class="space-y-2 text-xs text-slate-400">
+              <p>No materials loaded yet. Upload a document or click ✨ Load Sample.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Empty State -->
+      <div id="emptyState" class="hidden flex-1 flex flex-col items-center justify-center p-8 text-center">
+        <div class="w-16 h-16 rounded-3xl bg-gradient-to-br from-indigo-500/20 to-cyan-500/20 border border-white/10 flex items-center justify-center text-3xl mb-4 shadow-inner">
+          🎓
+        </div>
+        <h3 class="text-xl font-bold text-white">Your AI Study Workspace</h3>
+        <p class="text-sm text-slate-400 max-w-md mt-2 leading-relaxed">
+          Upload a PDF/DOCX/PPTX, paste a YouTube link, or click <strong class="text-indigo-300">✨ Load Sample</strong> to generate structured notes, flashcards, quizzes, and an AI tutor.
+        </p>
+      </div>
+
+      <!-- Notes View -->
+      <div id="view-notes" class="view-panel hidden p-6 space-y-5 overflow-y-auto max-h-[74vh]">
+        <div class="rounded-2xl p-4 bg-gradient-to-br from-indigo-950/60 to-violet-950/40 border border-indigo-400/25">
+          <h3 class="text-xs font-bold uppercase tracking-widest text-indigo-300 mb-1.5">Summary</h3>
+          <p id="notesSummary" class="text-sm text-slate-100 leading-relaxed"></p>
+        </div>
+
+        <div class="rounded-2xl p-4 bg-gradient-to-br from-amber-950/40 to-orange-950/20 border border-amber-400/25">
+          <h3 class="text-xs font-bold uppercase tracking-widest text-amber-300 mb-1.5">Why It's Important</h3>
+          <p id="notesImportance" class="text-sm text-slate-100 leading-relaxed"></p>
+        </div>
+
+        <div class="glass-card rounded-2xl p-4">
+          <h3 class="text-xs font-bold uppercase tracking-widest text-emerald-400 mb-3">Step-by-Step Important Points</h3>
+          <ol id="notesStepByStep" class="space-y-2.5 text-sm text-slate-200"></ol>
+        </div>
+
+        <div>
+          <h3 class="text-xs font-bold uppercase tracking-widest text-slate-400 mb-3">Key Concepts</h3>
+          <div id="keyConceptsGrid" class="grid grid-cols-1 gap-3"></div>
+        </div>
+
+        <div id="notesSections" class="space-y-4"></div>
+      </div>
+
+      <!-- Flashcards View -->
+      <div id="view-flashcards" class="view-panel hidden p-6 flex-1 flex flex-col items-center justify-center gap-5">
+        <div class="w-full max-w-xl space-y-2">
+          <div class="flex items-center justify-between text-xs text-slate-400">
+            <span id="cardCounter" class="font-semibold text-slate-300">Card 1 of 1</span>
+            <span id="masteryCounter" class="text-emerald-400 font-semibold">Mastered: 0</span>
+            <span id="cardDifficulty" class="px-2.5 py-0.5 rounded-full bg-white/10 text-slate-200">Easy</span>
+          </div>
+          <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+            <div id="masteryBar" class="h-full bg-gradient-to-r from-indigo-500 to-emerald-400 transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div id="flashcardContainer" class="perspective w-full max-w-xl h-64 cursor-pointer">
+          <div id="flashcardInner" class="preserve-3d relative w-full h-full">
+            <div class="backface-hidden absolute inset-0 glass-card rounded-3xl p-6 flex flex-col items-center justify-center text-center shadow-xl">
+              <span class="text-[11px] font-bold uppercase tracking-widest text-indigo-400 mb-2">Question · Click to Flip</span>
+              <p id="cardFront" class="text-lg font-semibold text-white"></p>
+            </div>
+            <div class="backface-hidden rotate-y-180 absolute inset-0 bg-gradient-to-br from-indigo-950/90 to-emerald-950/70 border border-emerald-400/30 rounded-3xl p-6 flex flex-col items-center justify-center text-center shadow-xl">
+              <span class="text-[11px] font-bold uppercase tracking-widest text-emerald-300 mb-2">Answer</span>
+              <p id="cardBack" class="text-base text-slate-100 leading-relaxed"></p>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-center gap-2.5">
+          <button id="prevCardBtn" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-sm font-semibold transition">← Prev</button>
+          <button id="flipCardBtn" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-sm font-semibold transition">Flip</button>
+          <button id="masterCardBtn" class="px-4 py-2 rounded-xl bg-emerald-600/80 hover:bg-emerald-500 text-sm font-semibold transition">✓ Know It</button>
+          <button id="nextCardBtn" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-sm font-semibold transition">Next →</button>
+        </div>
+      </div>
+
+      <!-- Quiz View -->
+      <div id="view-quiz" class="view-panel hidden p-6 space-y-5 overflow-y-auto max-h-[74vh]">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-slate-200">Multiple Choice Quiz</h3>
+          <span id="quizScore" class="px-3 py-1 rounded-full text-xs font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">Score: 0 / 0</span>
+        </div>
+        <div id="quizContainer" class="space-y-4"></div>
+      </div>
+
+      <!-- Chat View -->
+      <div id="view-chat" class="view-panel hidden flex-1 flex flex-col h-[74vh]">
+        <div id="chatMessages" class="flex-1 p-5 space-y-3 overflow-y-auto">
+          <div class="glass-card rounded-2xl p-3.5 text-sm text-slate-300 max-w-xl">
+            Ask me anything about your uploaded study material!
+          </div>
+        </div>
+        <div class="px-4 py-2 flex flex-wrap gap-2 border-t border-white/5 bg-slate-950/30">
+          <button type="button" class="quick-prompt px-3 py-1 rounded-full text-xs bg-white/5 hover:bg-white/15 text-slate-300 border border-white/10 transition">Summarize in 3 bullets</button>
+          <button type="button" class="quick-prompt px-3 py-1 rounded-full text-xs bg-white/5 hover:bg-white/15 text-slate-300 border border-white/10 transition">Explain like I'm 10</button>
+          <button type="button" class="quick-prompt px-3 py-1 rounded-full text-xs bg-white/5 hover:bg-white/15 text-slate-300 border border-white/10 transition">Key exam tips</button>
+        </div>
+        <form id="chatForm" class="p-4 border-t border-white/10 flex gap-2 bg-slate-950/50">
+          <input id="chatInput" type="text" placeholder="Ask a question about this topic..."
+            class="flex-1 px-4 py-2.5 text-sm rounded-xl bg-slate-900/90 border border-white/10 focus:outline-none focus:border-indigo-400 transition" />
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:brightness-110 text-sm font-bold transition">Send</button>
+        </form>
+      </div>
+
+      <!-- System Architecture & Diagrams View -->
+      <div id="view-architecture" class="view-panel hidden p-6 space-y-6 overflow-y-auto max-h-[74vh] bg-slate-950 text-slate-100">
+        <div class="rounded-2xl p-4 bg-gradient-to-r from-indigo-950 via-purple-950 to-slate-900 border border-indigo-500/30">
+          <h3 class="text-base font-bold text-cyan-300">System Architecture &amp; Diagrams (StudyMate AI)</h3>
+          <p class="text-xs text-slate-300 mt-1">Hackathon presentation diagrams for architecture, data flow, use cases, workflow, and proposed SQLite ER schema.</p>
+        </div>
+
+        <div class="rounded-2xl p-4 bg-slate-900/90 border border-indigo-500/25 space-y-2">
+          <h4 id="dynamicArchTitle" class="text-xs font-bold uppercase tracking-widest text-cyan-400">1. System Architecture Diagram</h4>
+          <div id="dynamicArchDiagram" class="mermaid">
+flowchart LR
+  U[Student / User] --> FE[Frontend: HTML, CSS, JS]
+  FE --> BE[Python FastAPI Backend]
+  BE --> FP[File Processing: PDF, PPTX, DOCX]
+  FP --> AI[AI Engine: Gemini / Demo]
+  AI --> OUT1[AI Notes]
+  AI --> OUT2[Flashcards]
+  AI --> OUT3[MCQ Quiz]
+  AI --> OUT4[AI Tutor]
+          </div>
+        </div>
+
+        <div class="rounded-2xl p-4 bg-slate-900/90 border border-purple-500/25 space-y-2">
+          <h4 class="text-xs font-bold uppercase tracking-widest text-purple-300">2. Data Flow Diagram (DFD)</h4>
+          <div class="mermaid">
+flowchart LR
+  A[User] --> B[Upload Study Material]
+  B --> C[Flask Backend]
+  C --> D[Text Extraction]
+  D --> E[AI Model]
+  E --> F[Generated Study Content]
+  F --> G[User Dashboard]
+          </div>
+        </div>
+
+        <div class="rounded-2xl p-4 bg-slate-900/90 border border-blue-500/25 space-y-2">
+          <h4 class="text-xs font-bold uppercase tracking-widest text-blue-300">3. Use Case Diagram</h4>
+          <div class="mermaid">
+flowchart LR
+  S((Student))
+  S --> UC1[Register / Login]
+  S --> UC2[Upload PDF, PPT, DOCX]
+  S --> UC3[Add YouTube URL]
+  S --> UC4[Generate Notes]
+  S --> UC5[Generate Flashcards]
+  S --> UC6[Take MCQ Quiz]
+  S --> UC7[Ask AI Chatbot Questions]
+  S --> UC8[View Study History]
+          </div>
+        </div>
+
+        <div class="rounded-2xl p-4 bg-slate-900/90 border border-cyan-500/25 space-y-2">
+          <h4 class="text-xs font-bold uppercase tracking-widest text-cyan-300">4. Workflow Diagram</h4>
+          <div class="mermaid">
+flowchart TD
+  W1[1. User Opens StudyMate AI] --> W2[2. Upload Document or Paste Text/URL]
+  W2 --> W3[3. Backend Extracts Clean Text]
+  W3 --> W4[4. AI Generates Notes, Flashcards & Quiz]
+  W4 --> W5[5. User Studies & Asks AI Tutor]
+  W5 --> W6[6. Progress & History Saved]
+          </div>
+        </div>
+
+        <div class="rounded-2xl p-4 bg-slate-900/90 border border-indigo-500/25 space-y-2">
+          <h4 class="text-xs font-bold uppercase tracking-widest text-indigo-300">5. Database ER Diagram (Proposed SQLite Schema)</h4>
+          <p class="text-[11px] text-amber-300">Note: Proposed schema for SQLite integration (not yet implemented in the current in-memory/localStorage prototype).</p>
+          <div class="mermaid">
+erDiagram
+  USERS ||--o{ STUDY_MATERIALS : uploads
+  STUDY_MATERIALS ||--o{ NOTES : generates
+  STUDY_MATERIALS ||--o{ FLASHCARDS : generates
+  STUDY_MATERIALS ||--o{ QUIZ_QUESTIONS : generates
+  STUDY_MATERIALS ||--o{ CHAT_HISTORY : has
+  USERS {
+    int id PK
+    string name
+    string email
+    string password_hash
+  }
+  STUDY_MATERIALS {
+    int id PK
+    int user_id FK
+    string title
+    string source_type
+    text raw_text
+  }
+  NOTES {
+    int id PK
+    int material_id FK
+    text summary
+    text key_concepts
+  }
+  FLASHCARDS {
+    int id PK
+    int material_id FK
+    string front
+    string back
+  }
+  QUIZ_QUESTIONS {
+    int id PK
+    int material_id FK
+    string question
+    string options_json
+    int correct_index
+  }
+  CHAT_HISTORY {
+    int id PK
+    int material_id FK
+    string role
+    text message
+  }
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let activeSource = "file";
+    let activeView = "dashboard";
+    let currentContent = "";
+    let currentTitle = "";
+    let currentStudyKit = null;
+    let flashcards = [];
+    let masteredCards = new Set();
+    let currentCardIdx = 0;
+    let quizData = [];
+    let quizAnswers = {};
+    let chatHistory = [];
+
+    // Pomodoro Timer
+    let timerSeconds = 25 * 60;
+    let timerInterval = null;
+    const timerDisplay = document.getElementById("timerDisplay");
+    const timerToggleBtn = document.getElementById("timerToggleBtn");
+    function renderTimer() {
+      const m = String(Math.floor(timerSeconds / 60)).padStart(2, "0");
+      const s = String(timerSeconds % 60).padStart(2, "0");
+      timerDisplay.textContent = `${m}:${s}`;
+    }
+    timerToggleBtn.addEventListener("click", () => {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+        timerToggleBtn.textContent = "Start";
+      } else {
+        timerToggleBtn.textContent = "Pause";
+        timerInterval = setInterval(() => {
+          if (timerSeconds > 0) { timerSeconds--; renderTimer(); }
+          else { clearInterval(timerInterval); timerInterval = null; timerToggleBtn.textContent = "Done!"; }
+        }, 1000);
+      }
+    });
+    document.getElementById("timerResetBtn").addEventListener("click", () => {
+      clearInterval(timerInterval); timerInterval = null;
+      timerSeconds = 25 * 60; timerToggleBtn.textContent = "Start"; renderTimer();
+    });
+
+    const apiKeyInput = document.getElementById("apiKeyInput");
+    apiKeyInput.value = localStorage.getItem("smartstudy_gemini_key") || "";
+    apiKeyInput.addEventListener("change", () => {
+      localStorage.setItem("smartstudy_gemini_key", apiKeyInput.value.trim());
+    });
+
+    // Source tab switching
+    document.querySelectorAll(".source-tab").forEach(btn => {
+      btn.addEventListener("click", () => {
+        activeSource = btn.dataset.source;
+        document.querySelectorAll(".source-tab").forEach(b => {
+          b.className = "source-tab py-2 text-xs font-semibold rounded-xl text-slate-400 hover:text-white transition";
+        });
+        btn.className = "source-tab py-2 text-xs font-semibold rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-md transition";
+        document.querySelectorAll(".source-panel").forEach(p => p.classList.add("hidden"));
+        document.getElementById(`panel-${activeSource}`).classList.remove("hidden");
+      });
+    });
+
+    // View tab switching
+    document.querySelectorAll(".view-tab").forEach(btn => {
+      btn.addEventListener("click", () => {
+        activeView = btn.dataset.view;
+        document.querySelectorAll(".view-tab").forEach(b => {
+          b.className = "view-tab px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-white transition";
+        });
+        btn.className = "view-tab px-4 py-2.5 text-sm font-semibold border-b-2 border-indigo-400 text-white transition";
+        if (activeView === "dashboard" || activeView === "architecture" || currentContent) showActiveView();
+        if (activeView === "architecture" && window.mermaid) {
+          mermaid.run({ querySelector: "#view-architecture .mermaid" });
+        }
+      });
+    });
+
+    function showActiveView() {
+      document.getElementById("emptyState").classList.add("hidden");
+      document.querySelectorAll(".view-panel").forEach(p => p.classList.add("hidden"));
+      document.getElementById(`view-${activeView}`).classList.remove("hidden");
+    }
+
+    document.getElementById("fileInput").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      document.getElementById("fileLabel").textContent = file ? file.name : "Drop or click to choose a file";
+    });
+
+    // Sample loader
+    document.getElementById("sampleBtn").addEventListener("click", () => {
+      document.querySelector('[data-source="text"]').click();
+      document.getElementById("textInput").value =
+`Photosynthesis is the biological process by which green plants, algae, and certain bacteria convert light energy into chemical energy.
+It occurs primarily in the chloroplasts of plant cells, using chlorophyll to absorb sunlight.
+The process has two main stages: the light-dependent reactions in the thylakoid membranes and the Calvin cycle in the stroma.
+During light-dependent reactions, water molecules are split, releasing oxygen as a byproduct and generating ATP and NADPH.
+In the Calvin cycle, carbon dioxide is fixed into glucose using ATP and NADPH from the first stage.
+Overall, photosynthesis sustains aerobic life on Earth by producing oxygen and forming the base of most food chains.`;
+    });
+
+    function setStatus(msg, isError = false) {
+      const el = document.getElementById("statusMsg");
+      el.textContent = msg;
+      el.className = `mt-3 text-xs ${isError ? "text-rose-400" : "text-emerald-300"}`;
+      el.classList.remove("hidden");
+    }
+
+    document.getElementById("generateBtn").addEventListener("click", async () => {
+      const btn = document.getElementById("generateBtn");
+      btn.disabled = true;
+      btn.textContent = "⏳ Generating...";
+      setStatus("Extracting content...");
+
+      try {
+        const formData = new FormData();
+        if (activeSource === "file") {
+          const file = document.getElementById("fileInput").files[0];
+          if (!file) throw new Error("Please select a file first.");
+          formData.append("file", file);
+        } else {
+          formData.append("text", document.getElementById("textInput").value.trim());
+        }
+
+        const extRes = await fetch("/api/extract", { method: "POST", body: formData });
+        const extData = await extRes.json();
+        if (!extRes.ok) throw new Error(extData.detail || "Extraction failed.");
+
+        currentContent = extData.content;
+        currentTitle = extData.title;
+        document.getElementById("sourcePreviewCard").classList.remove("hidden");
+        document.getElementById("sourceTitle").textContent = currentTitle;
+        document.getElementById("charCountBadge").textContent = `${extData.char_count.toLocaleString()} chars`;
+        const words = currentContent.split(/\s+/).length;
+        document.getElementById("readTimeStat").textContent = `${Math.max(1, Math.ceil(words / 200))} min`;
+
+        setStatus("Building notes, flashcards & quiz...");
+        const genRes = await fetch("/api/generate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            content: currentContent,
+            title: currentTitle,
+            api_key: apiKeyInput.value.trim() || null,
+          }),
+        });
+        const studyKit = await genRes.json();
+        if (!genRes.ok) throw new Error(studyKit.detail || "Generation failed.");
+
+        currentStudyKit = studyKit;
+        document.getElementById("exportNotesBtn").classList.remove("hidden");
+
+        const badge = document.getElementById("modeBadge");
+        badge.textContent = studyKit.mode === "gemini" ? "Gemini AI" : "Demo Mode";
+        badge.className = studyKit.mode === "gemini"
+          ? "px-2 py-0.5 text-[11px] font-semibold rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30"
+          : "px-2 py-0.5 text-[11px] font-semibold rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30";
+
+        renderNotes(studyKit.notes);
+        renderFlashcards(studyKit.flashcards || []);
+        renderQuiz(studyKit.quiz || []);
+        updateDynamicArchitecture(currentTitle, studyKit.notes);
+        saveRecentDoc(currentTitle, extData.source_type, extData.char_count);
+        if (window.mermaid) {
+      mermaid.initialize({
+        startOnLoad: false,
+        theme: "dark",
+        themeVariables: {
+          primaryColor: "#312e81",
+          primaryTextColor: "#e2e8f0",
+          primaryBorderColor: "#6366f1",
+          lineColor: "#22d3ee",
+          secondaryColor: "#1e1b4b",
+          tertiaryColor: "#0f172a"
+        }
+      });
+    }
+    updateDashboardAnalytics();
+        activeView = "notes";
+        document.querySelector('[data-view="notes"]').click();
+        chatHistory = [];
+        document.getElementById("chatMessages").innerHTML = `
+          <div class="glass-card rounded-2xl p-3.5 text-sm text-slate-200 max-w-xl">
+            Loaded <strong>${currentTitle}</strong>. Ask me anything or use a quick prompt below!
+          </div>`;
+
+        showActiveView();
+        setStatus(studyKit.warning || "Study kit ready!");
+      } catch (err) {
+        setStatus(err.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "⚡ Generate Study Kit";
+      }
+    });
+
+    function renderNotes(notes) {
+      document.getElementById("notesSummary").textContent = notes.summary || "";
+      document.getElementById("notesImportance").textContent = notes.importance || "";
+      const stepEl = document.getElementById("notesStepByStep");
+      stepEl.innerHTML = (notes.step_by_step || []).map((step, i) => `
+        <li class="flex items-start gap-2.5">
+          <span class="px-2 py-0.5 text-xs font-bold rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 shrink-0">${i + 1}</span>
+          <span>${step}</span>
+        </li>
+      `).join("");
+
+      const grid = document.getElementById("keyConceptsGrid");
+      grid.innerHTML = (notes.key_concepts || []).map(kc => `
+        <div class="glass-card rounded-2xl p-4 hover:border-indigo-400/30 transition">
+          <div class="font-bold text-sm text-indigo-300 mb-1">${kc.term}</div>
+          <p class="text-xs text-slate-300 leading-relaxed">${kc.explanation}</p>
+        </div>
+      `).join("");
+
+      const secEl = document.getElementById("notesSections");
+      secEl.innerHTML = (notes.sections || []).map(sec => `
+        <div class="glass-card rounded-2xl p-4">
+          <h4 class="font-bold text-sm text-white mb-2">${sec.heading}</h4>
+          <ul class="list-disc list-inside space-y-1.5 text-sm text-slate-300">
+            ${(sec.points || []).map(pt => `<li>${pt}</li>`).join("")}
+          </ul>
+        </div>
+      `).join("");
+    }
+
+    function renderFlashcards(cards) {
+      flashcards = cards;
+      masteredCards = new Set();
+      currentCardIdx = 0;
+      document.getElementById("cardCountStat").textContent = `${cards.length} cards`;
+      updateCard();
+    }
+
+    function updateCard() {
+      if (!flashcards.length) return;
+      const card = flashcards[currentCardIdx];
+      document.getElementById("flashcardInner").classList.remove("rotate-y-180");
+      document.getElementById("cardCounter").textContent = `Card ${currentCardIdx + 1} of ${flashcards.length}`;
+      document.getElementById("masteryCounter").textContent = `Mastered: ${masteredCards.size}`;
+      document.getElementById("masteryBar").style.width = `${Math.round((masteredCards.size / flashcards.length) * 100)}%`;
+      document.getElementById("cardDifficulty").textContent = card.difficulty || "Medium";
+      document.getElementById("cardFront").textContent = card.front;
+      document.getElementById("cardBack").textContent = card.back;
+    }
+
+    document.getElementById("flashcardContainer").addEventListener("click", () => {
+      document.getElementById("flashcardInner").classList.toggle("rotate-y-180");
+    });
+    document.getElementById("flipCardBtn").addEventListener("click", () => {
+      document.getElementById("flashcardInner").classList.toggle("rotate-y-180");
+    });
+    document.getElementById("masterCardBtn").addEventListener("click", () => {
+      if (!flashcards.length) return;
+      masteredCards.add(currentCardIdx);
+      currentCardIdx = (currentCardIdx + 1) % flashcards.length;
+      updateCard();
+    });
+    document.getElementById("prevCardBtn").addEventListener("click", () => {
+      if (!flashcards.length) return;
+      currentCardIdx = (currentCardIdx - 1 + flashcards.length) % flashcards.length;
+      updateCard();
+    });
+    document.getElementById("nextCardBtn").addEventListener("click", () => {
+      if (!flashcards.length) return;
+      currentCardIdx = (currentCardIdx + 1) % flashcards.length;
+      updateCard();
+    });
+
+    function renderQuiz(quiz) {
+      quizData = quiz;
+      quizAnswers = {};
+      updateQuizScore();
+      const container = document.getElementById("quizContainer");
+      container.innerHTML = quiz.map((q, qIdx) => `
+        <div class="glass-card rounded-2xl p-4 space-y-3" id="quiz-q-${qIdx}">
+          <p class="text-sm font-semibold text-white">${qIdx + 1}. ${q.question}</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            ${q.options.map((opt, oIdx) => `
+              <button onclick="selectQuizOption(${qIdx}, ${oIdx})"
+                class="quiz-opt-${qIdx} text-left px-3.5 py-2.5 rounded-xl text-xs border border-white/10 bg-slate-900/70 hover:border-indigo-400 transition">
+                ${opt}
+              </button>
+            `).join("")}
+          </div>
+          <p id="quiz-exp-${qIdx}" class="hidden text-xs text-slate-200 bg-slate-900/90 p-3 rounded-xl border border-white/10"></p>
+        </div>
+      `).join("");
+    }
+
+    window.selectQuizOption = function(qIdx, oIdx) {
+      if (quizAnswers[qIdx] !== undefined) return;
+      quizAnswers[qIdx] = oIdx;
+      const q = quizData[qIdx];
+      const buttons = document.querySelectorAll(`.quiz-opt-${qIdx}`);
+      buttons.forEach((b, idx) => {
+        if (idx === q.correct_index) {
+          b.className = `quiz-opt-${qIdx} text-left px-3.5 py-2.5 rounded-xl text-xs border border-emerald-400 bg-emerald-950/60 text-emerald-200 font-semibold`;
+        } else if (idx === oIdx) {
+          b.className = `quiz-opt-${qIdx} text-left px-3.5 py-2.5 rounded-xl text-xs border border-rose-400 bg-rose-950/60 text-rose-200`;
+        }
+      });
+      const exp = document.getElementById(`quiz-exp-${qIdx}`);
+      exp.textContent = q.explanation;
+      exp.classList.remove("hidden");
+      updateQuizScore();
+    };
+
+    function updateQuizScore() {
+      const correct = Object.entries(quizAnswers).filter(([qIdx, ans]) => quizData[qIdx].correct_index === ans).length;
+      document.getElementById("quizScore").textContent = `Score: ${correct} / ${quizData.length}`;
+      if (window.mermaid) {
+      mermaid.initialize({
+        startOnLoad: false,
+        theme: "dark",
+        themeVariables: {
+          primaryColor: "#312e81",
+          primaryTextColor: "#e2e8f0",
+          primaryBorderColor: "#6366f1",
+          lineColor: "#22d3ee",
+          secondaryColor: "#1e1b4b",
+          tertiaryColor: "#0f172a"
+        }
+      });
+    }
+    updateDashboardAnalytics();
+    }
+
+    function getHistoryKey() {
+      return "smartstudy_recent";
+    }
+
+    function saveRecentDoc(title, type, chars) {
+      const docs = JSON.parse(localStorage.getItem(getHistoryKey()) || "[]");
+      docs.unshift({ title, type, chars, time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) });
+      localStorage.setItem(getHistoryKey(), JSON.stringify(docs.slice(0, 8)));
+    }
+
+    function updateDynamicArchitecture(title, notes) {
+      const clean = (s) => (s || "").replace(/["\[\]\(\)\n\r]/g, " ").slice(0, 32).trim();
+      const safeTitle = clean(title) || "Study Material";
+      const concepts = (notes?.key_concepts || []).slice(0, 4).map(c => clean(c.term)).filter(Boolean);
+      const conceptNodes = concepts.length
+        ? concepts.map((c, i) => `  AI --> C${i}["${c}"]`).join("\n")
+        : `  AI --> C0["Key Concepts"]`;
+
+      const diagramEl = document.getElementById("dynamicArchDiagram");
+      document.getElementById("dynamicArchTitle").textContent = `1. Dynamic Architecture — ${safeTitle}`;
+      diagramEl.removeAttribute("data-processed");
+      diagramEl.textContent = `flowchart LR
+  U[Student] --> SRC["${safeTitle}"]
+  SRC --> EXT[Text Extraction]
+  EXT --> AI[AI Study Engine]
+${conceptNodes}
+  AI --> OUT["Notes · Flashcards · Quiz · Tutor"]`;
+
+      if (activeView === "architecture" && window.mermaid) {
+        mermaid.run({ nodes: [diagramEl] });
+      }
+    }
+
+    function updateDashboardAnalytics() {
+      const docs = JSON.parse(localStorage.getItem(getHistoryKey()) || "[]");
+      document.getElementById("dashDocsCount").textContent = docs.length;
+      const listEl = document.getElementById("recentDocsList");
+      if (docs.length) {
+        listEl.innerHTML = docs.map(d => `
+          <div class="flex items-center justify-between p-2.5 rounded-xl bg-white/5 border border-white/5">
+            <div class="truncate pr-2 font-medium text-slate-200">${d.title}</div>
+            <span class="text-[11px] text-slate-400 shrink-0">${d.type.toUpperCase()} · ${d.time}</span>
+          </div>
+        `).join("");
+      }
+      const correct = Object.entries(quizAnswers).filter(([qIdx, ans]) => quizData[qIdx]?.correct_index === ans).length;
+      document.getElementById("dashMastered").textContent = masteredCards.size;
+      document.getElementById("dashQuiz").textContent = `${correct} / ${quizData.length}`;
+      const totalItems = flashcards.length + quizData.length;
+      const pct = totalItems ? Math.round(((masteredCards.size + correct) / totalItems) * 100) : 0;
+      document.getElementById("progressPercent").textContent = `${pct}%`;
+      document.getElementById("progressRing").style.strokeDashoffset = 264 - (264 * pct) / 100;
+    }
+    if (window.mermaid) {
+      mermaid.initialize({
+        startOnLoad: false,
+        theme: "dark",
+        themeVariables: {
+          primaryColor: "#312e81",
+          primaryTextColor: "#e2e8f0",
+          primaryBorderColor: "#6366f1",
+          lineColor: "#22d3ee",
+          secondaryColor: "#1e1b4b",
+          tertiaryColor: "#0f172a"
+        }
+      });
+    }
+    updateDashboardAnalytics();
+
+    // Export Notes
+    document.getElementById("exportNotesBtn").addEventListener("click", () => {
+      if (!currentStudyKit) return;
+      const n = currentStudyKit.notes;
+      let md = `# ${currentTitle}\n\n## Summary\n${n.summary}\n\n## Importance\n${n.importance}\n\n## Step-by-Step\n`;
+      (n.step_by_step || []).forEach((s, i) => { md += `${i + 1}. ${s}\n`; });
+      md += `\n## Key Concepts\n`;
+      (n.key_concepts || []).forEach(k => { md += `- **${k.term}**: ${k.explanation}\n`; });
+      const blob = new Blob([md], { type: "text/markdown" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `${currentTitle.replace(/[^a-z0-9]/gi, "_")}_notes.md`;
+      a.click();
+    });
+
+    // Quick Prompts
+    document.querySelectorAll(".quick-prompt").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.getElementById("chatInput").value = btn.textContent;
+        document.getElementById("chatForm").dispatchEvent(new Event("submit"));
+      });
+    });
+
+    document.getElementById("chatForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const input = document.getElementById("chatInput");
+      const msg = input.value.trim();
+      if (!msg || !currentContent) return;
+      input.value = "";
+
+      const box = document.getElementById("chatMessages");
+      box.innerHTML += `<div class="ml-auto bg-gradient-to-r from-indigo-600 to-violet-600 text-white rounded-2xl p-3.5 text-sm max-w-xl shadow-md">${msg}</div>`;
+      box.scrollTop = box.scrollHeight;
+
+      try {
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            content: currentContent,
+            message: msg,
+            history: chatHistory,
+            api_key: apiKeyInput.value.trim() || null,
+          }),
+        });
+        const data = await res.json();
+        const reply = data.reply || data.detail || "Could not answer.";
+        chatHistory.push({ role: "user", text: msg }, { role: "assistant", text: reply });
+        box.innerHTML += `<div class="glass-card rounded-2xl p-3.5 text-sm text-slate-200 max-w-xl whitespace-pre-wrap">${reply}</div>`;
+        box.scrollTop = box.scrollHeight;
+      } catch (err) {
+        box.innerHTML += `<div class="bg-rose-950 text-rose-200 rounded-2xl p-3.5 text-sm max-w-xl">${err.message}</div>`;
+      }
+    });
+  </script>
+</body>
+</html>
